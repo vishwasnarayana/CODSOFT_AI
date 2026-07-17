@@ -1,0 +1,161 @@
+import math
+import random
+
+# Game board
+board = [" " for _ in range(9)]
+
+# Scores
+scores = {"X": 0, "O": 0, "Tie": 0}
+
+# Print board
+def print_board():
+    print()
+    for i in range(3):
+        print(" | ".join(board[i*3:(i+1)*3]))
+        if i < 2:
+            print("--+---+--")
+    print()
+
+# Check winner
+def check_winner(b):
+    win_conditions = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ]
+    for cond in win_conditions:
+        if b[cond[0]] == b[cond[1]] == b[cond[2]] and b[cond[0]] != " ":
+            return b[cond[0]]
+    if " " not in b:
+        return "Tie"
+    return None
+
+# Minimax with Alpha-Beta Pruning
+def minimax(b, depth, alpha, beta, is_maximizing):
+    result = check_winner(b)
+
+    if result == "X":
+        return -10 + depth
+    elif result == "O":
+        return 10 - depth
+    elif result == "Tie":
+        return 0
+
+    if is_maximizing:
+        max_eval = -math.inf
+        for i in range(9):
+            if b[i] == " ":
+                b[i] = "O"
+                eval = minimax(b, depth+1, alpha, beta, False)
+                b[i] = " "
+                max_eval = max(max_eval, eval)
+                alpha = max(alpha, eval)
+                if beta <= alpha:
+                    break
+        return max_eval
+    else:
+        min_eval = math.inf
+        for i in range(9):
+            if b[i] == " ":
+                b[i] = "X"
+                eval = minimax(b, depth+1, alpha, beta, True)
+                b[i] = " "
+                min_eval = min(min_eval, eval)
+                beta = min(beta, eval)
+                if beta <= alpha:
+                    break
+        return min_eval
+
+# Get best AI move
+def best_move():
+    best_score = -math.inf
+    move = None
+
+    for i in range(9):
+        if board[i] == " ":
+            board[i] = "O"
+            score = minimax(board, 0, -math.inf, math.inf, False)
+            board[i] = " "
+            if score > best_score:
+                best_score = score
+                move = i
+
+    return move
+
+# Difficulty-based AI
+def ai_move(level):
+    empty = [i for i in range(9) if board[i] == " "]
+
+    if level == "easy":
+        return random.choice(empty)
+
+    elif level == "medium":
+        if random.random() < 0.5:
+            return random.choice(empty)
+        else:
+            return best_move()
+
+    else:  # impossible
+        return best_move()
+
+# Game loop
+def play():
+    print("🎮 Tic-Tac-Toe AI")
+    print("You are X, AI is O")
+
+    level = input("Choose difficulty (easy / medium / impossible): ").lower()
+    if level not in ["easy", "medium", "impossible"]:
+        level = "impossible"
+
+    while True:
+        print_board()
+
+        # Human move
+        while True:
+            try:
+                human = int(input("Enter position (1-9): ")) - 1
+                if human < 0 or human > 8 or board[human] != " ":
+                    print("Invalid move! Try again.")
+                else:
+                    break
+            except:
+                print("Invalid input! Enter a number 1-9.")
+
+        board[human] = "X"
+
+        if check_winner(board):
+            break
+
+        # AI move
+        ai = ai_move(level)
+        board[ai] = "O"
+        print(f"AI plays: {ai + 1}")
+
+        if check_winner(board):
+            break
+
+    print_board()
+
+    # Result
+    result = check_winner(board)
+    if result == "Tie":
+        print("It's a tie!")
+    else:
+        print(f"{result} wins!")
+
+    scores[result] += 1
+
+    print("\n📊 Scoreboard:")
+    print(f"You (X): {scores['X']}")
+    print(f"AI (O): {scores['O']}")
+    print(f"Ties: {scores['Tie']}")
+
+# Main loop with replay
+while True:
+    board = [" " for _ in range(9)]
+    play()
+
+    again = input("\nPlay again? (y/n): ").lower()
+    if again != "y":
+        print("Thanks for playing! 👋")
+        break
