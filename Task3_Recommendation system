@@ -1,0 +1,111 @@
+import math
+from collections import defaultdict
+
+# -----------------------------
+# SAMPLE DATA
+# -----------------------------
+
+# User ratings: user -> {movie: rating}
+ratings = {
+    "Alice": {"Inception": 5, "Titanic": 3, "Avatar": 4},
+    "Bob": {"Inception": 4, "Titanic": 5, "Avengers": 5},
+    "Charlie": {"Avatar": 5, "Avengers": 4},
+    "David": {"Inception": 2, "Titanic": 5, "Avatar": 3}
+}
+
+# Movie features (genres)
+movies = {
+    "Inception": ["Sci-Fi", "Action"],
+    "Titanic": ["Romance", "Drama"],
+    "Avatar": ["Sci-Fi", "Adventure"],
+    "Avengers": ["Action", "Superhero"]
+}
+
+# -----------------------------
+# COLLABORATIVE FILTERING
+# -----------------------------
+
+def cosine_similarity(user1, user2):
+    common = set(ratings[user1]) & set(ratings[user2])
+    if not common:
+        return 0
+
+    num = sum(ratings[user1][m] * ratings[user2][m] for m in common)
+    den1 = math.sqrt(sum(ratings[user1][m]**2 for m in common))
+    den2 = math.sqrt(sum(ratings[user2][m]**2 for m in common))
+
+    if den1 == 0 or den2 == 0:
+        return 0
+
+    return num / (den1 * den2)
+
+def recommend_collaborative(user):
+    scores = defaultdict(float)
+    sim_sums = defaultdict(float)
+
+    for other in ratings:
+        if other == user:
+            continue
+
+        sim = cosine_similarity(user, other)
+        if sim <= 0:
+            continue
+
+        for movie in ratings[other]:
+            if movie not in ratings[user]:
+                scores[movie] += sim * ratings[other][movie]
+                sim_sums[movie] += sim
+
+    recommendations = []
+    for movie in scores:
+        recommendations.append((scores[movie] / sim_sums[movie], movie))
+
+    recommendations.sort(reverse=True)
+    return recommendations
+
+# -----------------------------
+# CONTENT-BASED FILTERING
+# -----------------------------
+
+def movie_similarity(m1, m2):
+    set1 = set(movies[m1])
+    set2 = set(movies[m2])
+    return len(set1 & set2) / len(set1 | set2)
+
+def recommend_content(user):
+    scores = defaultdict(float)
+
+    for watched in ratings[user]:
+        for m in movies:
+            if m not in ratings[user]:
+                sim = movie_similarity(watched, m)
+                scores[m] += sim * ratings[user][watched]
+
+    recommendations = sorted([(score, m) for m, score in scores.items()], reverse=True)
+    return recommendations
+
+# -----------------------------
+# HYBRID RECOMMENDER
+# -----------------------------
+
+def recommend(user):
+    print(f"\nRecommendations for {user}:\n")
+
+    print("🔹 Collaborative Filtering:")
+    for score, movie in recommend_collaborative(user):
+        print(f"{movie} (score: {round(score, 2)})")
+
+    print("\n🔹 Content-Based Filtering:")
+    for score, movie in recommend_content(user):
+        print(f"{movie} (score: {round(score, 2)})")
+
+# -----------------------------
+# RUN SYSTEM
+# -----------------------------
+
+if __name__ == "__main__":
+    user = input("Enter user name (Alice, Bob, Charlie, David): ")
+    if user in ratings:
+        recommend(user)
+    else:
+        print("User not found!")
